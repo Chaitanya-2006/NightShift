@@ -1,0 +1,10 @@
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.cache/
+node_modules/
+*.pem
+*.key
+*DC68-04378C-01*.pdf

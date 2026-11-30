@@ -1,0 +1,21 @@
+name: FixMate smoke test
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/engine.test.mjs
+      - run: docker compose up --build -d
+      - name: Verify FixMate is served
+        run: |
+          curl --retry 12 --retry-connrefused --fail --silent --show-error http://localhost:3000/ -o /tmp/fixmate.html
+          grep -F 'What happened to your appliance?' /tmp/fixmate.html
+          grep -F 'FixMate' /tmp/fixmate.html
+          curl --fail --silent --show-error http://localhost:3000/app.js -o /tmp/fixmate-app.js
+          grep -F './engine.js' /tmp/fixmate-app.js
+      - if: always()
+        run: docker compose down
