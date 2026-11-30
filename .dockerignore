@@ -1,5 +1,9 @@
-.git
-.github
-README.md
-tests
-*.log
+*
+!Dockerfile
+!index.html
+!styles.css
+!app.js
+!engine.js
+!knowledge.js
+!translations.js
+!logo.svg

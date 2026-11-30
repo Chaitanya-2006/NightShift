@@ -12,10 +12,21 @@ jobs:
       - run: docker compose up --build -d
       - name: Verify FixMate is served
         run: |
-          curl --retry 12 --retry-connrefused --fail --silent --show-error http://localhost:3000/ -o /tmp/fixmate.html
-          grep -F 'What happened to your appliance?' /tmp/fixmate.html
-          grep -F 'FixMate' /tmp/fixmate.html
-          curl --fail --silent --show-error http://localhost:3000/app.js -o /tmp/fixmate-app.js
-          grep -F './engine.js' /tmp/fixmate-app.js
+          smoke_dir=$(mktemp -d)
+          curl --retry 12 --retry-connrefused --retry-delay 1 --max-time 5 \
+            --fail --silent --show-error http://localhost:3000/ -o "$smoke_dir/index.html"
+          cmp index.html "$smoke_dir/index.html"
+          grep -F 'What happened to your appliance?' "$smoke_dir/index.html"
+          for asset in styles.css app.js engine.js knowledge.js translations.js logo.svg; do
+            content_type=$(curl --fail --silent --show-error --max-time 5 \
+              --output "$smoke_dir/$asset" --write-out '%{content_type}' "http://localhost:3000/$asset")
+            cmp "$asset" "$smoke_dir/$asset"
+            case "$asset:$content_type" in
+              *.css:text/css*|*.js:application/javascript*|*.js:text/javascript*|*.svg:image/svg+xml*) ;;
+              *) echo "Unexpected content type for $asset: $content_type" >&2; exit 1 ;;
+            esac
+          done
+      - if: failure()
+        run: docker compose logs --no-color
       - if: always()
         run: docker compose down
